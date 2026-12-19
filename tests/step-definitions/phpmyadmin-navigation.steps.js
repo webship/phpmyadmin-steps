@@ -231,10 +231,13 @@ Then(/^the table should have the columns "([^"]*)"$/, async function (list) {
   const wanted = splitList(list);
   const read = async () => {
     if (!(await this.page.locator('#tablestructure').count())) await openTab(this, 'Structure');
-    return this.page.evaluate(() => [...document.querySelectorAll('#tablestructure tbody tr')].map((tr) => {
-      const cell = tr.querySelector('th, td:nth-child(3)');
-      return cell ? cell.textContent.replace(/\s+/g, ' ').trim().split(' ')[0] : '';
-    }).filter(Boolean));
+    return this.page.evaluate(() => {
+      const nameAt = [...document.querySelectorAll('#tablestructure thead th')].map((th) => th.textContent.replace(/\s+/g, ' ').trim()).indexOf('Name');
+      return [...document.querySelectorAll('#tablestructure tbody tr')].map((tr) => {
+        const cell = tr.cells[nameAt];
+        return cell ? cell.textContent.replace(/\s+/g, ' ').trim().split(' ')[0] : '';
+      }).filter(Boolean);
+    });
   };
   const names = await read();
   if (names.join(',') !== wanted.join(',')) {
@@ -249,16 +252,19 @@ Then(/^the table should have the columns "([^"]*)"$/, async function (list) {
  * Example #1: Then the "price" column should be of the type "decimal(8,2)"
  * Example #2: Then the "name" column should be of the type "varchar(100)"
  * Example #3: And the "created_at" column should be of the type "date"
- * Example #4: Then the "quantity" column should be of the type "int(11)"
+ * Example #4: Then the "quantity" column should be of the type "int"
  * Example #5: And the "id" column should be of the type "int(10)"
  */
 Then(/^the "([^"]*)" column should be of the type "([^"]*)"$/, async function (column, type) {
   if (!(await this.page.locator('#tablestructure').count())) await openTab(this, 'Structure');
   const found = await this.page.evaluate((c) => {
-    const tr = [...document.querySelectorAll('#tablestructure tbody tr')].find((r) => (r.querySelector('th') || r.cells[2] || r).textContent.replace(/\s+/g, ' ').trim().split(' ')[0] === c);
+    // The cells by the headings of the structure: "Name" and "Type".
+    const heads = [...document.querySelectorAll('#tablestructure thead th')].map((th) => th.textContent.replace(/\s+/g, ' ').trim());
+    const nameAt = heads.indexOf('Name');
+    const typeAt = heads.indexOf('Type');
+    const tr = [...document.querySelectorAll('#tablestructure tbody tr')].find((r) => r.cells[nameAt] && r.cells[nameAt].textContent.replace(/\s+/g, ' ').trim().split(' ')[0] === c);
     if (!tr) return null;
-    const cell = [...tr.querySelectorAll('td')].find((td) => /\(|^(date|datetime|text|time|year|timestamp|json|blob)/i.test(td.textContent.trim()) && !/^\d+$/.test(td.textContent.trim()));
-    return cell ? cell.textContent.replace(/\s+/g, ' ').trim() : '';
+    return tr.cells[typeAt] ? tr.cells[typeAt].textContent.replace(/\s+/g, ' ').trim() : '';
   }, column);
   if (found === null) throw friendly({ message: `The structure of the table has no column "${column}".`, hint: 'Open the table first, then its "Structure" tab.' });
   if (!found.toLowerCase().startsWith(clean(type).toLowerCase())) {

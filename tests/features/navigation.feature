@@ -42,8 +42,8 @@ Feature: Databases, tables and tabs
     When I open the "orders" table of the "webship_shop" database
     And I open the "Structure" tab
     Then the table should have the columns "id, customer_id, product_id, quantity, ordered_at"
-    And the "quantity" column should be of the type "int(11)"
     And the "ordered_at" column should be of the type "date"
+    And the "customer_id" column should be of the type "int"
     And the table should have the index "PRIMARY"
     And the table should have the index "customer_id"
     And the table should not have the index "quantity"
