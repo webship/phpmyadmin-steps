@@ -221,7 +221,7 @@ when it fails.
 
 | Step | What it does |
 | --- | --- |
-| `When I run the SQL query "SELECT …"` / `When I run the SQL query:` and a doc string | The SQL box of the page (the "SQL" tab opened when the page has none), sent; waits for the answer under the box |
+| `When I run the SQL query "SELECT …"` / `When I run the SQL query:` and a doc string | The SQL box of the page (the "SQL" tab opened when the page has none), sent; waits for the answer under the box. A query that changes or removes data is confirmed first by the browser's own dialog: write webship-js's `Given I will accept the next dialog` before it (`Then the last dialog message should contain "Do you really want to execute"` reads it) |
 | `Then I should see the success message "1 row inserted."` | A green box, or a notice that passes (seen as it shows) |
 | `Then I should see the error message "#1142 - INSERT command denied"` | A red box: the server's refusal with its error number |
 | `Then I should see no error message` | No red box |
@@ -275,6 +275,8 @@ when it fails.
   number); the steps wait for the answer of the request and for it to show.
 - Some messages are notices at the top that fade after a few seconds ("The row has been deleted."): the steps watch
   for them as they show.
+- A query of the SQL box that changes or removes data (DELETE, DROP, TRUNCATE …) asks first in the browser's own
+  dialog; the query step says so when nothing answered it.
 - "Delete" and "Drop" ask in a dialog that quotes the statement ("Do you really want to execute "DELETE FROM …"?").
 - The navigation panel and the tabs follow the privileges of the account: the server, not the page, refuses what an
   account may not do (the viewer is offered "Insert", and the server answers "#1142 - INSERT command denied").

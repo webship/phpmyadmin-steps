@@ -102,3 +102,9 @@ Feature: Assertions that must fail
     Given I am a logged in user with the "viewer" user
     When I try to change my password to "New-pass-1" retyped as "New-pass-2"
     Then the password change should be refused with "The password is empty!"
+
+  Scenario: A query that removes rows is not sent unconfirmed
+    Fails with: The page asked to confirm the query ("Do you really want to execute "DELETE FROM orders WHERE id = 1"?"), and the step did not.
+    Given I am a logged in user with the "viewer" user
+    When I open the "webship_shop" database
+    And I run the SQL query "DELETE FROM orders WHERE id = 1"

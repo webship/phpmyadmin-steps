@@ -422,14 +422,33 @@ async function typeQuery(world, query) {
   }, query);
 }
 
-/** Send the SQL box; waits for the answer of the server and for its result to show. */
+/**
+ * Send the SQL box; waits for the answer of the server and for its result to show. A query that changes or removes
+ * data (DELETE, DROP, TRUNCATE, ...) is first confirmed by the browser's own dialog: a scenario that means it says so
+ * before, with webship-js's "Given I will accept the next dialog"; without it the dialog is dismissed and the step says
+ * so.
+ */
 async function sendQuery(world) {
   const page = world.page;
   await watchMessages(world);
-  await Promise.all([
-    page.waitForResponse((r) => r.request().method() === 'POST' && /route=\/import/.test(r.url()), { timeout: budget(world) * 2 }),
-    page.locator('#button_submit_query').click(),
-  ]);
+  let refused = null;
+  const watcher = world._dialogHandler ? null : async (dialog) => {
+    refused = dialog.message();
+    await dialog.dismiss().catch(() => {});
+  };
+  if (watcher) page.once('dialog', watcher);
+  const answer = page.waitForResponse((r) => r.request().method() === 'POST' && /route=\/import/.test(r.url()), { timeout: budget(world) * 2 });
+  await page.locator('#button_submit_query').click();
+  await Promise.race([answer, eventually(world, async () => refused, Boolean, () => null, budget(world) * 2).catch(() => {})]).catch(() => {});
+  if (watcher) page.off('dialog', watcher);
+  if (refused) {
+    answer.catch(() => {});
+    throw friendly({
+      message: `The page asked to confirm the query ("${refused}"), and the step did not.`,
+      hint: 'Write "Given I will accept the next dialog" (webship-js) before a query that changes or removes data.',
+    });
+  }
+  await answer;
   await settle(world);
   await eventually(world, () => page.evaluate(() => !!document.querySelector('#sqlqueryresultsouter .alert, #sqlqueryresultsouter table.table_results, #page_content .alert-danger, #page_content .alert-success')), Boolean,
     () => friendly({ message: 'The query was sent, but no result or message showed under the SQL box.', hint: 'The answer of a query shows under the box (#sqlqueryresultsouter).' }));

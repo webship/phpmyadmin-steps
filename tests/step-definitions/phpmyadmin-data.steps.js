@@ -269,7 +269,8 @@ When(/^(I |we )*search the table for "([^"]*)" in "([^"]*)"$/, async function (p
 /**
  * Run a query in the SQL box of the page (the "SQL" tab is opened first when
  * the page has no box). The query runs against the database or the table
- * open.
+ * open. A query that changes or removes data is confirmed first by the
+ * browser's own dialog: write "Given I will accept the next dialog" before it.
  *
  * Example #1: When I run the SQL query "SELECT name, city FROM customers WHERE city = 'Oslo'"
  * Example #2: When we run the SQL query "SELECT COUNT(*) AS total FROM products"
@@ -277,7 +278,7 @@ When(/^(I |we )*search the table for "([^"]*)" in "([^"]*)"$/, async function (p
  * Example #4: When I run the SQL query "SELECT * FROM stock_by_category"
  * Example #5: Then I run the SQL query "UPDATE products SET stock = stock WHERE id = 1"
  */
-When(/^(I |we )*run the SQL query "(.*)"$/, async function (pronounCase, query) {
+When(/^(I |we )*run the SQL query "(.*)"$/, { timeout: 120000 }, async function (pronounCase, query) {
   if (!(await this.page.locator('#sqlquery').count())) await openTab(this, 'SQL');
   await typeQuery(this, query);
   await sendQuery(this);
@@ -292,7 +293,7 @@ When(/^(I |we )*run the SQL query "(.*)"$/, async function (pronounCase, query) 
  * Example #4: Then I run the SQL query:
  * Example #5: Given I run the SQL query:
  */
-When(/^(I |we )*run the SQL query:$/, async function (pronounCase, docString) {
+When(/^(I |we )*run the SQL query:$/, { timeout: 120000 }, async function (pronounCase, docString) {
   if (!(await this.page.locator('#sqlquery').count())) await openTab(this, 'SQL');
   await typeQuery(this, docString);
   await sendQuery(this);

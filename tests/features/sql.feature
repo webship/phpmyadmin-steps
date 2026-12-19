@@ -38,6 +38,14 @@ Feature: Running SQL
     And I run the SQL query "INSERT INTO customers (name, email, city, created_at) VALUES ('Webship test refused', 'refused@example.com', 'Oslo', '2026-12-01')"
     Then I should see the error message "#1142 - INSERT command denied to user 'viewer'"
 
+  Scenario: A query that removes rows asks first, and the server refuses it to an account that may only read
+    Given I am a logged in user with the "viewer" user
+    When I open the "webship_shop" database
+    And I will accept the next dialog
+    And I run the SQL query "DELETE FROM orders WHERE id = 1"
+    Then the last dialog message should contain "Do you really want to execute"
+    And I should see the error message "DELETE command denied to user 'viewer'"
+
   Scenario: A query that changes nothing reports it
     Given I am a logged in user with the "editor" user
     When I open the "webship_shop" database
